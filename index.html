@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <title>AWS Monitor</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="mobile.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+
+<body>
+    <div class="mobile-top">
+        <button id="menuBtn" aria-label="Buka menu"><i data-lucide="menu"></i></button>
+        <b id="mobileTitle">AWS Monitor</b>
+        <span class="top-dot" id="mobileDot"></span>
+        <span id="mobileRole">Warga</span>
+    </div>
+    <div class="overlay" id="overlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="brand"><i data-lucide="cloud-sun"></i>
+            <div><b>AWS Monitor</b><small>Automatic Weather Station</small></div>
+        </div>
+        <div class="role-box"><span id="roleBadge">WARGA</span><small id="roleText">Mode informasi publik</small></div>
+        <nav>
+            <a class="active" href="#dashboard" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+            <a href="#forecast" data-page="forecast"><i data-lucide="cloud-sun"></i><span>Prakiraan Cuaca</span></a>
+            <a href="#monitoring" data-page="monitoring"><i data-lucide="activity"></i><span>Monitoring</span></a>
+            <a href="#analytics" data-page="analytics"><i data-lucide="chart-no-axes-combined"></i><span>Grafik 7 Hari</span></a>
+            <a href="#map" data-page="map"><i data-lucide="map"></i><span>Lokasi AWS</span></a>
+            <a href="#history" data-page="history"><i data-lucide="history"></i><span>Recent & History</span></a>
+            <a href="#alerts" data-page="alerts"><i data-lucide="triangle-alert"></i><span>Peringatan</span></a>
+            <div class="operator-only">
+                <div class="nav-label">TEKNIS OPERATOR</div>
+                <a href="#devices" data-page="devices"><i data-lucide="cpu"></i><span>Kelola Device</span></a>
+                <a href="#backup" data-page="backup"><i data-lucide="database-backup"></i><span>Backup Data</span></a>
+            </div>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="mqtt" id="serverInfo"><span id="serverStatusDot" class="status-dot offline"></span><label>Info Server <b id="serverStatus">Memuat status server...</b></label></div>
+            <button class="login-link" id="operatorBtn"><i data-lucide="shield"></i><span>Login Operator</span></button>
+            <button class="logout" id="logoutBtn" hidden><i data-lucide="log-out"></i><span>Keluar</span></button>
+        </div>
+    </aside>
+
+    <main class="content">
+        <header class="topbar">
+            <div><span class="eyebrow">AUTOMATIC WEATHER STATION</span>
+                <h1 id="pageTitle">Dashboard AWS</h1>
+                <p id="pageSubtitle">Informasi kondisi lingkungan dan potensi bencana.</p>
+            </div>
+            <div class="station-picker">
+                <div class="station-picker-head"><span class="station-picker-icon"><i data-lucide="radio-tower"></i></span>
+                    <div><label for="deviceSelect">Perangkat aktif</label><small>Pilih stasiun pemantauan</small></div><span class="station-picker-live"><span></span> AWS</span>
+                </div><select id="deviceSelect" aria-label="Pilih stasiun AWS"></select></div>
+        </header>
+
+        <section class="page active-page" id="dashboard">
+            <div class="hero">
+                <div><span class="pill" id="systemPill">● Menunggu data</span>
+                    <h2 id="stationName">AWS</h2>
+                    <p id="stationLocation">--</p>
+                </div>
+                <div class="last-update"><small>DATA TERAKHIR</small><b id="lastUpdate">--</b></div>
+            </div>
+            <div class="cards" id="sensorCards"></div>
+            <div class="two-col">
+                <article class="panel">
+                    <div class="panel-head">
+                        <div><b>Tren 24 jam</b><small>Data sensor terbaru</small></div>
+                    </div><canvas id="miniChart"></canvas></article>
+                <article class="panel">
+                    <div class="panel-head">
+                        <div><b>Status risiko</b><small>Indikator berdasarkan data sensor</small></div>
+                    </div>
+                    <div id="riskList" class="risk-list"></div>
+                </article>
+            </div>
+        </section>
+
+        <section class="page" id="forecast">
+            <div class="section-head">
+                <div>
+                    <h2>Prakiraan Cuaca</h2>
+                    <p>Prakiraan meteorologi eksternal dipisahkan dari pembacaan sensor AWS.</p>
+                </div>
+            </div>
+            <article class="panel forecast-hero" id="forecastHero">
+                <div class="forecast-illustration" aria-hidden="true">🌤️</div>
+                <div><span class="forecast-kicker">PANTAUAN KECAMATAN</span>
+                    <h3 id="forecastPlace">Memuat lokasi AWS…</h3>
+                    <p id="forecastNow">Waktu lokal —</p>
+                    <p class="muted" id="forecastSourceStatus">Memeriksa sumber prakiraan…</p>
+                </div>
+            </article>
+            <div class="forecast-hourly" id="forecastHourly" aria-label="Prakiraan cuaca per jam"></div>
+            <div id="forecastCards" class="cards"></div>
+            <article class="panel forecast-note"><b>Sumber dan batasan</b><p class="muted">Prakiraan diambil dari Open-Meteo untuk koordinat lokasi AWS yang dikonfigurasi. Pembacaan sensor lokal tetap ditampilkan terpisah dan tidak digunakan sebagai pengganti prakiraan meteorologi. Jika layanan eksternal gagal, prakiraan akan ditandai tidak tersedia; tidak ada angka prakiraan buatan.</p><p class="muted" id="forecastUpdated">Pembaruan terakhir: —</p></article>
+        </section>
+
+        <section class="page" id="monitoring">
+            <div class="section-head">
+                <div>
+                    <h2>Monitoring</h2>
+                    <p>Nilai sensor AWS yang dipilih.</p>
+                </div>
+            </div>
+            <div class="cards" id="monitorCards"></div>
+        </section>
+
+        <section class="page" id="analytics">
+            <div class="section-head">
+                <div>
+                    <h2>Grafik 7 Hari</h2>
+                    <p>Riwayat data disimpan di server.</p>
+                </div><div class="chart-controls"><label for="chartRange">Rentang waktu</label><select id="chartRange"><option value="1">1 jam</option><option value="6">6 jam</option><option value="24" selected>24 jam</option><option value="168">7 hari</option></select><label for="chartSensor">Parameter</label><select id="chartSensor"><option value="temperature">Suhu</option><option value="humidity">Kelembapan Udara</option><option value="soil">Kelembapan Tanah</option><option value="water">Level Air</option><option value="rain">Curah Hujan</option><option value="wind">Angin</option><option value="tilt">Kemiringan</option></select><button type="button" class="secondary-btn" id="refreshChart">Segarkan</button></div></div>
+            <div class="chart-summary" id="chartSummary" aria-live="polite"></div><article class="panel chart-panel"><div class="chart-status" id="chartStatus">Memuat data…</div><canvas id="historyChart"></canvas></article>
+        </section>
+
+        <section class="page" id="map">
+            <div class="section-head">
+                <div>
+                    <h2>Lokasi AWS</h2>
+                    <p>Lokasi publik dibuat tidak terlalu presisi untuk mengurangi risiko pencurian/perusakan.</p>
+                </div>
+            </div>
+            <div id="mapView"></div>
+        </section>
+
+        <section class="page" id="history">
+            <div class="section-head">
+                <div>
+                    <h2>Recent Data</h2>
+                    <p>Data terbaru dan riwayat maksimal 7 hari.</p>
+                </div>
+            </div>
+            <article class="panel table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Suhu</th>
+                            <th>Udara</th>
+                            <th>Tanah</th>
+                            <th>Air</th>
+                            <th>Hujan</th>
+                            <th>Getaran</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTable"></tbody>
+                </table>
+            </article>
+        </section>
+
+        <section class="page" id="alerts">
+            <div class="section-head">
+                <div>
+                    <h2>Peringatan</h2>
+                    <p>Indikator otomatis dari nilai sensor.</p>
+                </div>
+            </div>
+            <div id="alertBox" class="alert-grid"></div>
+        </section>
+
+        <section class="page operator-only-page" id="devices">
+            <div class="section-head">
+                <div>
+                    <h2>Kelola Device</h2>
+                    <p>Tambah, aktifkan, dan hapus AWS.</p>
+                </div><button class="primary" id="addDeviceBtn"><i data-lucide="plus"></i> Tambah Device</button></div>
+            <div id="deviceList" class="device-list"></div>
+        </section>
+
+        <section class="page operator-only-page" id="backup">
+            <div class="section-head">
+                <div>
+                    <h2>Backup Data</h2>
+                    <p>Riwayat 7 hari yang diterima server.</p>
+                </div>
+                <div class="export-actions"><button class="secondary" id="downloadCsv">Export CSV</button><button class="primary" id="downloadBackup">Export JSON</button></div>
+            </div>
+            <article class="panel backup-info"><i data-lucide="database-backup"></i>
+                <h3>MicroSD tetap menjadi backup di AWS</h3>
+                <p>Data ESP32 dapat disimpan ke MicroSD. Server web juga menyimpan salinan 7 hari untuk grafik dan histori publik.</p>
+            </article>
+        </section>
+    </main>
+
+    <div class="modal" id="modal">
+        <div class="modal-box"><button class="close" id="closeModal">×</button>
+            <h3 id="modalTitle">Tambah Device</h3>
+            <form id="deviceForm"><input id="fId" placeholder="AWS-SDA-002" required><input id="fName" placeholder="Nama AWS" required><input id="fLocation" placeholder="Kecamatan, Kabupaten (contoh: Buduran, Sidoarjo)" required><input id="fTopic" placeholder="aws/SDA-002/weather"
+                    required><button class="primary">Simpan</button></form>
+        </div>
+    </div>
+    <div class="bottom-nav" id="bottomNav" role="navigation" aria-label="Menu utama">
+        <button type="button" data-go="dashboard"><span class="bn-icon"><i data-lucide="layout-dashboard"></i></span><span>Beranda</span></button>
+        <button type="button" data-go="monitoring"><span class="bn-icon"><i data-lucide="activity"></i></span><span>Monitoring</span></button>
+        <button type="button" data-go="forecast"><span class="bn-icon"><i data-lucide="cloud-sun"></i></span><span>Cuaca</span></button>
+        <button type="button" data-go="alerts"><span class="bn-icon"><i data-lucide="triangle-alert"></i></span><span>Peringatan</span><span class="bn-badge" id="alertBadge" hidden>0</span></button>
+        <button type="button" id="bottomMore"><span class="bn-icon"><i data-lucide="menu"></i></span><span>Menu</span></button>
+    </div>
+
+    <script src="ui-notifications.js"></script>
+    <script src="script.js"></script>
+    <script src="mobile.js"></script>
+</body>
+
+</html>

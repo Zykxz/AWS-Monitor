@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operator Dashboard — AWS Monitor</title>
+<link rel="stylesheet" href="operator.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="mobile-top"><button id="menuBtn"><i data-lucide="menu"></i></button><b>AWS Monitor</b><span>Operator</span></div>
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-icon"><i data-lucide="cloud-sun"></i></div><div><b>AWS Monitor</b><small>Operator Console</small></div></div>
+  <div class="operator-badge"><span>OPERATOR</span><small>Mode teknis aktif</small></div>
+  <nav>
+    <a class="active" href="#overview" data-page="overview"><i data-lucide="layout-dashboard"></i><span>Overview</span></a>
+    <a href="#devices" data-page="devices"><i data-lucide="cpu"></i><span>Kelola AWS</span></a>
+    <a href="#telemetry" data-page="telemetry"><i data-lucide="activity"></i><span>Telemetry</span></a>
+    <a href="#backup" data-page="backup"><i data-lucide="database-backup"></i><span>Backup Data</span></a>
+  </nav>
+  <div class="sidebar-bottom">
+    <a class="public-link" href="index.html#dashboard"><i data-lucide="external-link"></i><span>Lihat Mode Warga</span></a>
+    <button id="logoutBtn" class="logout"><i data-lucide="log-out"></i><span>Keluar</span></button>
+  </div>
+</aside>
+
+<main class="content">
+  <header class="topbar">
+    <div><span class="eyebrow">OPERATOR CONSOLE</span><h1 id="pageTitle">Overview</h1><p id="pageSubtitle">Kontrol teknis Automatic Weather Station.</p></div>
+    <div class="account"><div class="avatar"><i data-lucide="shield-check"></i></div><div><b id="userEmail">Operator</b><small>Akses teknis</small></div></div>
+  </header>
+
+  <section class="page active" id="overview">
+    <div class="welcome"><div><span class="eyebrow light">AWS MONITOR</span><h2>Operator Dashboard</h2><p>Kelola perangkat, pantau koneksi, dan periksa data masuk.</p></div><button id="refreshBtn" class="light-btn"><i data-lucide="refresh-cw"></i> Refresh</button></div>
+    <div class="stat-grid">
+      <article class="stat"><div class="stat-icon blue"><i data-lucide="cpu"></i></div><small>Total AWS</small><strong id="totalDevices">0</strong><span id="enabledDevices">0 aktif</span></article>
+      <article class="stat"><div class="stat-icon green"><i data-lucide="wifi"></i></div><small>Online</small><strong id="onlineDevices">0</strong><span>Data terbaru</span></article>
+      <article class="stat"><div class="stat-icon orange"><i data-lucide="database"></i></div><small>Data 7 Hari</small><strong id="historyCount">0</strong><span>Record tersimpan</span></article>
+      <article class="stat"><div class="stat-icon purple"><i data-lucide="radio"></i></div><small>MQTT</small><strong id="mqttStatus">--</strong><span>Server telemetry</span></article>
+    </div>
+    <div class="grid-2">
+      <article class="panel"><div class="panel-head"><div><h3>Status AWS</h3><p>Perangkat dan waktu data terakhir.</p></div><button class="text-btn" data-go="devices">Kelola</button></div><div id="overviewDevices" class="device-mini-list"></div></article>
+      <article class="panel"><div class="panel-head"><div><h3>Aktivitas Terbaru</h3><p>Telemetry terakhir yang diterima.</p></div></div><div id="recentTelemetry" class="telemetry-list"></div></article>
+    </div>
+  </section>
+
+  <section class="page" id="devices">
+    <div class="section-head"><div><span class="eyebrow">DEVICE MANAGEMENT</span><h2>Kelola AWS</h2><p>Tambah, aktifkan, nonaktifkan, dan hapus stasiun.</p></div><button id="addDeviceBtn" class="primary"><i data-lucide="plus"></i> Tambah AWS</button></div>
+    <article class="panel"><div class="table-scroll"><table><thead><tr><th>AWS</th><th>Lokasi</th><th>MQTT Topic</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="deviceTable"></tbody></table></div></article>
+  </section>
+
+  <section class="page" id="telemetry">
+    <div class="section-head"><div><span class="eyebrow">LIVE TELEMETRY</span><h2>Telemetry</h2><p>Data sensor terakhir dari AWS yang dipilih.</p></div><select id="telemetryDevice"></select></div>
+    <div id="telemetryCards" class="telemetry-grid"></div>
+  </section>
+
+  <section class="page" id="backup">
+    <div class="section-head"><div><span class="eyebrow">DATA MANAGEMENT</span><h2>Backup Data</h2><p>Export konfigurasi device dan histori yang tersimpan server.</p></div><button id="downloadBackup" class="primary"><i data-lucide="download"></i> Export JSON</button></div>
+    <div class="backup-grid"><article class="panel backup-card"><div class="backup-icon"><i data-lucide="database-backup"></i></div><h3>Server Backup</h3><p>Histori server disimpan maksimal 7 hari untuk kebutuhan monitoring dan analitik.</p><b id="backupSize">-- record</b></article><article class="panel backup-card"><div class="backup-icon"><i data-lucide="hard-drive"></i></div><h3>MicroSD AWS</h3><p>ESP32 tetap dapat menyimpan salinan lokal ke MicroSD ketika koneksi jaringan bermasalah.</p><b>Local fallback</b></article></div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="modal-box"><button class="close" id="closeModal">×</button><div class="modal-icon"><i data-lucide="cpu"></i></div><h3>Tambah AWS</h3><p>Masukkan konfigurasi teknis stasiun baru.</p><form id="deviceForm"><label>ID Device<input id="fId" placeholder="AWS-SDA-002" required></label><label>Nama<input id="fName" placeholder="AWS Sidoarjo 02" required></label><label>Kecamatan AWS<input id="fLocation" placeholder="Contoh: Kecamatan Buduran, Sidoarjo" required></label><small class="location-help">Peta akan mencari titik tengah kecamatan secara otomatis. Pastikan nama kecamatan dan kabupaten benar.</small><label>MQTT Topic<input id="fTopic" placeholder="aws/SDA-002/weather" required></label><button class="primary">Simpan Device</button></form></div></div>
+<script src="ui-notifications.js"></script>
+<script src="operator.js"></script>
+</body>
+</html>
